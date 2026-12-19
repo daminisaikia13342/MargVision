@@ -3,6 +3,7 @@ from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from uuid import uuid4
+from fastapi.middleware.cors import CORSMiddleware
 import cv2
 
 from services.fog_analysis import analyze_fog
@@ -16,6 +17,13 @@ app = FastAPI(
     title="MargVision API",
     description="Intelligent Fog Detection and Road Safety System",
     version="1.1.0"
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Upload directory
