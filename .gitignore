@@ -1,0 +1,41 @@
+
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Dataset
+dataset/
+datasets/
+
+# Uploaded and generated images
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Model weights
+*.pt
+*.pth
+*.onnx
+
+# Cache and temporary files
+.cache/
+huggingface/
+.ipynb_checkpoints/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated YOLO outputs
+backend/runs/
+
+# Local backup files
+backend/main_backup.py
