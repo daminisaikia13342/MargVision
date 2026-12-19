@@ -101,4 +101,4 @@ Developed collaboratively by the MargVision project team.
 
 ---
 
-### MargVision – See Beyond the Fog. Drive Safer. 🌫️🚗
+### MargVision – See Beyond the Fog. Drive Safer. 
