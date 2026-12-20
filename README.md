@@ -1,44 +1,45 @@
-# MargVision 
+# MargVision
 
 ## AI-Powered Road Visibility and Assistance System
 
-MargVision is an AI-powered road visibility monitoring and assistance system designed to improve driving awareness in foggy and low-visibility conditions. It uses computer vision and deep learning techniques to analyse road images and provide useful insights about road conditions.
+**MargVision – See Beyond the Fog. Drive Safer.**
+
+MargVision is an AI-powered road visibility monitoring system designed to analyse road images and videos in foggy and low-visibility conditions using computer vision and deep learning.
 
 ## Features
 
-- **Fog Analysis:** Analyse fog conditions and classify road visibility.
-- **Vehicle Detection:** Identify vehicles in road images using AI.
-- **Lane Detection:** Detect visible road lane markings.
-- **Distance Estimation:** Categorise relative vehicle distances as Near, Medium, or Far.
-- **Haze Removal:** Enhance hazy road images to improve visibility.
-- **Interactive Dashboard:** View image analysis and results through a user-friendly interface.
+- **Fog Analysis:** Classifies road visibility as Clear, Light Fog, Moderate Fog, or Dense Fog.
+- **Vehicle Detection:** Detects cars, motorcycles, buses, and trucks using YOLO.
+- **Lane Detection:** Identifies visible road lane markings using OpenCV.
+- **Distance Estimation:** Categorises relative vehicle distances as Near, Medium, or Far.
+- **Haze Removal:** Enhances hazy road images and video frames.
+- **Video Analysis:** Processes uploaded MP4 videos and generates annotated and dehazed outputs.
+- **Interactive Dashboard:** Provides a user-friendly interface to upload images and videos and view analysis results.
 
-## 🛠️ Technology Stack
+## Technology Stack
 
-### Frontend
-- React.js
-- Vite
-- CSS
-- Axios
+**Frontend:** React.js, Vite, JavaScript, CSS, Axios
 
-### Backend
-- Python
-- FastAPI
-- Uvicorn
+**Backend:** Python, FastAPI, Uvicorn
 
-### AI and Computer Vision
-- OpenCV
-- PyTorch
-- YOLO
-- Transformers
-- NumPy
+**AI & Computer Vision:** OpenCV, PyTorch, YOLO26n, Transformers, Depth Anything V2, NumPy
+
+**Video Processing:** FFmpeg, H.264
 
 ## Project Structure
 
 ```text
 MargVision/
-│
 ├── backend/
+│   ├── main.py
+│   ├── requirements.txt
+│   └── services/
+│       ├── fog_analysis.py
+│       ├── vehicle_detection.py
+│       ├── lane_detection.py
+│       ├── distance_estimation.py
+│       ├── haze_removal.py
+│       └── video_analysis.py
 │
 ├── frontend/
 │   ├── public/
@@ -53,52 +54,50 @@ MargVision/
 
 ### Backend Setup
 
-1. Navigate to the backend folder.
-2. Create and activate a Python virtual environment.
-3. Install the dependencies:
-
 ```bash
+git clone https://github.com/daminisaikia13342/MargVision.git
+cd MargVision/backend
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
+uvicorn main:app --reload
 ```
 
-4. Start the FastAPI application using the backend's configured entry point.
+Backend: `http://127.0.0.1:8000`
+
+API Documentation: `http://127.0.0.1:8000/docs`
 
 ### Frontend Setup
 
-1. Navigate to the frontend folder:
+Open a new terminal:
 
 ```bash
-cd frontend
-```
-
-2. Install dependencies:
-
-```bash
+cd MargVision/frontend
 npm install
-```
-
-3. Start the development server:
-
-```bash
 npm run dev
 ```
 
-## 🔗 API Integration
+Frontend: `http://localhost:5173`
 
-The frontend communicates with the FastAPI backend through:
+## API Endpoints
 
-**Endpoint:** `POST /api/upload`
-
-The uploaded image is sent as multipart form data using the field name `file`.
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Backend health check |
+| POST | `/api/upload` | Image analysis |
+| POST | `/api/video-upload` | Video analysis |
+| GET | `/uploads/{filename}` | Access processed files |
 
 ## Project Objective
 
-To develop an intelligent road visibility assistance system that helps users understand fog conditions, identify vehicles and lanes, estimate relative vehicle distances, and enhance hazy road images.
+To develop an intelligent road visibility assistance system that combines computer vision, vehicle detection, lane detection, relative distance estimation, and haze removal to improve road-condition awareness.
 
-## 👥 Contributors
+**Note:** Distance estimation provides relative categories rather than actual measurements. MargVision is a prototype and is not a certified driver-assistance system.
+
+## Contributors
 
 Developed collaboratively by the MargVision project team.
 
 ---
 
-### MargVision – See Beyond the Fog. Drive Safer. 
+**MargVision – See Beyond the Fog. Drive Safer.**
