@@ -10,29 +10,44 @@ from services.vehicle_detection import detect_vehicles
 from services.lane_detection import detect_lanes
 from services.distance_estimation import estimate_vehicle_distances
 from services.haze_removal import dehaze_image
+from services.video_analysis import analyze_video
 
 
 app = FastAPI(
     title="MargVision API",
     description="Intelligent Fog Detection and Road Safety System",
-    version="1.1.0"
+    version="1.2.0"
 )
 
-# Upload directory
+
+# --------------------------------------------------
+# UPLOAD DIRECTORY
+# --------------------------------------------------
+
 UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 
-# Serve uploaded and processed images
 app.mount(
     "/uploads",
     StaticFiles(directory=UPLOAD_DIR),
     name="uploads"
 )
 
+
+# --------------------------------------------------
+# UPLOAD CONFIGURATION
+# --------------------------------------------------
+
 MAX_FILE_SIZE = 10 * 1024 * 1024
+MAX_VIDEO_SIZE = 100 * 1024 * 1024
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+ALLOWED_VIDEO_EXTENSIONS = {".mp4"}
 
+
+# --------------------------------------------------
+# HOME
+# --------------------------------------------------
 
 @app.get("/")
 def home():
@@ -43,6 +58,10 @@ def home():
     }
 
 
+# --------------------------------------------------
+# HEALTH CHECK
+# --------------------------------------------------
+
 @app.get("/health")
 def health_check():
     return {
@@ -50,6 +69,10 @@ def health_check():
         "backend": "Working"
     }
 
+
+# --------------------------------------------------
+# IMAGE UPLOAD AND ANALYSIS
+# --------------------------------------------------
 
 @app.post("/api/upload")
 async def upload_image(file: UploadFile = File(...)):
@@ -97,21 +120,22 @@ async def upload_image(file: UploadFile = File(...)):
             detail="The uploaded file is not a valid image."
         )
 
-    # Save original image
     unique_filename = f"{uuid4().hex}{extension}"
+
     file_path = UPLOAD_DIR / unique_filename
+
     file_path.write_bytes(image_data)
 
-    # Output paths
     lane_output_path = UPLOAD_DIR / f"lanes_{unique_filename}"
     distance_output_path = UPLOAD_DIR / f"distance_{unique_filename}"
     haze_output_path = UPLOAD_DIR / f"haze_{unique_filename}"
 
     try:
+
         # 1. Fog analysis
         fog_result = analyze_fog(str(file_path))
 
-        # 2. YOLO vehicle detection
+        # 2. Vehicle detection
         vehicle_result = detect_vehicles(str(file_path))
 
         # 3. Lane detection
@@ -120,13 +144,13 @@ async def upload_image(file: UploadFile = File(...)):
             vehicle_boxes=vehicle_result["vehicle_boxes"]
         )
 
-        # 4. Relative vehicle-distance estimation
+        # 4. Relative distance estimation
         distance_result = estimate_vehicle_distances(
             str(file_path),
             vehicle_result["vehicle_detections"]
         )
 
-        # 5. Haze removal (independent feature)
+        # 5. Haze removal
         haze_result = dehaze_image(
             str(file_path),
             str(haze_output_path)
@@ -218,7 +242,6 @@ async def upload_image(file: UploadFile = File(...)):
 
     except Exception as error:
 
-        # Remove generated files if analysis fails
         for output_path in [
             file_path,
             lane_output_path,
@@ -276,3 +299,95 @@ async def upload_image(file: UploadFile = File(...)):
             f"/uploads/distance_{unique_filename}"
         )
     }
+
+
+# --------------------------------------------------
+# VIDEO UPLOAD AND ANALYSIS
+# --------------------------------------------------
+
+@app.post("/api/video-upload")
+def upload_video(file: UploadFile = File(...)):
+
+    extension = Path(file.filename or "").suffix.lower()
+
+    if extension not in ALLOWED_VIDEO_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Only MP4 video files are allowed."
+        )
+
+    video_data = file.file.read(MAX_VIDEO_SIZE + 1)
+
+    if not video_data:
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded video is empty."
+        )
+
+    if len(video_data) > MAX_VIDEO_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="Video size must not exceed 100 MB."
+        )
+
+    # Validate MP4 container signature
+    if len(video_data) < 12 or video_data[4:8] != b"ftyp":
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded file is not a valid MP4 video."
+        )
+
+    unique_filename = f"input_{uuid4().hex}.mp4"
+    video_path = UPLOAD_DIR / unique_filename
+
+    try:
+
+        video_path.write_bytes(video_data)
+
+        # Run video analysis
+        video_result = analyze_video(
+            video_path=video_path,
+            output_dir=UPLOAD_DIR,
+            sample_fps=2
+        )
+
+        return {
+            "project": "MargVision",
+            "message": "Video uploaded and analysed successfully!",
+            "filename": unique_filename,
+            "size_bytes": len(video_data),
+            "status": "success",
+
+            "video_analysis": video_result,
+
+            "annotated_video_url": (
+                video_result["annotated_video_url"]
+            ),
+
+            "dehazed_video_url": (
+                video_result["dehazed_video_url"]
+            ),
+
+            "processed_frames": (
+                video_result["processed_frames"]
+            ),
+
+            "frame_results": (
+                video_result["frame_results"]
+            )
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"Video analysis failed: {str(error)}"
+        )
+
+    finally:
+
+        # Remove original input video after processing
+        video_path.unlink(missing_ok=True)
