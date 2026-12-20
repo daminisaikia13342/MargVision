@@ -44,7 +44,6 @@ def get_ffmpeg_path():
         "and make sure it is available in PATH."
     )
 
-
 def convert_to_h264(video_path):
     """
     Convert an MP4 video to browser-compatible H.264.

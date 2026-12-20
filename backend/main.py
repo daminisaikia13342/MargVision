@@ -17,7 +17,7 @@ from services.haze_removal import dehaze_image
 app = FastAPI(
     title="MargVision API",
     description="Intelligent Fog Detection and Road Safety System",
-    version="1.1.0"
+    version="1.2.0"
 )
 app.add_middleware(
     CORSMiddleware,
@@ -27,24 +27,35 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Upload directory
+
+# --------------------------------------------------
+# UPLOAD DIRECTORY
+# --------------------------------------------------
+
 UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 
-# Serve uploaded and processed images
 app.mount(
     "/uploads",
     StaticFiles(directory=UPLOAD_DIR),
     name="uploads"
 )
 
-MAX_FILE_SIZE = 10 * 1024 * 1024
 
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+# --------------------------------------------------
+# UPLOAD CONFIGURATION
+# --------------------------------------------------
+
+MAX_FILE_SIZE = 10 * 1024 * 1024
 MAX_VIDEO_SIZE = 100 * 1024 * 1024
 
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_VIDEO_EXTENSIONS = {".mp4"}
 
+
+# --------------------------------------------------
+# HOME
+# --------------------------------------------------
 
 @app.get("/")
 def home():
@@ -55,6 +66,10 @@ def home():
     }
 
 
+# --------------------------------------------------
+# HEALTH CHECK
+# --------------------------------------------------
+
 @app.get("/health")
 def health_check():
     return {
@@ -62,6 +77,10 @@ def health_check():
         "backend": "Working"
     }
 
+
+# --------------------------------------------------
+# IMAGE UPLOAD AND ANALYSIS
+# --------------------------------------------------
 
 @app.post("/api/upload")
 async def upload_image(file: UploadFile = File(...)):
@@ -109,21 +128,22 @@ async def upload_image(file: UploadFile = File(...)):
             detail="The uploaded file is not a valid image."
         )
 
-    # Save original image
     unique_filename = f"{uuid4().hex}{extension}"
+
     file_path = UPLOAD_DIR / unique_filename
+
     file_path.write_bytes(image_data)
 
-    # Output paths
     lane_output_path = UPLOAD_DIR / f"lanes_{unique_filename}"
     distance_output_path = UPLOAD_DIR / f"distance_{unique_filename}"
     haze_output_path = UPLOAD_DIR / f"haze_{unique_filename}"
 
     try:
+
         # 1. Fog analysis
         fog_result = analyze_fog(str(file_path))
 
-        # 2. YOLO vehicle detection
+        # 2. Vehicle detection
         vehicle_result = detect_vehicles(str(file_path))
 
         # 3. Lane detection
@@ -132,13 +152,13 @@ async def upload_image(file: UploadFile = File(...)):
             vehicle_boxes=vehicle_result["vehicle_boxes"]
         )
 
-        # 4. Relative vehicle-distance estimation
+        # 4. Relative distance estimation
         distance_result = estimate_vehicle_distances(
             str(file_path),
             vehicle_result["vehicle_detections"]
         )
 
-        # 5. Haze removal (independent feature)
+        # 5. Haze removal
         haze_result = dehaze_image(
             str(file_path),
             str(haze_output_path)
@@ -230,7 +250,6 @@ async def upload_image(file: UploadFile = File(...)):
 
     except Exception as error:
 
-        # Remove generated files if analysis fails
         for output_path in [
             file_path,
             lane_output_path,
@@ -288,6 +307,8 @@ async def upload_image(file: UploadFile = File(...)):
             f"/uploads/distance_{unique_filename}"
         )
     }
+
+
 # --------------------------------------------------
 # VIDEO UPLOAD AND ANALYSIS
 # --------------------------------------------------
@@ -342,11 +363,24 @@ async def upload_video(file: UploadFile = File(...)):
             "filename": unique_filename,
             "size_bytes": len(video_data),
             "status": "success",
+
             "video_analysis": video_result,
-            "annotated_video_url": video_result["annotated_video_url"],
-            "dehazed_video_url": video_result["dehazed_video_url"],
-            "processed_frames": video_result["processed_frames"],
-            "frame_results": video_result["frame_results"]
+
+            "annotated_video_url": (
+                video_result["annotated_video_url"]
+            ),
+
+            "dehazed_video_url": (
+                video_result["dehazed_video_url"]
+            ),
+
+            "processed_frames": (
+                video_result["processed_frames"]
+            ),
+
+            "frame_results": (
+                video_result["frame_results"]
+            )
         }
 
     except HTTPException:
