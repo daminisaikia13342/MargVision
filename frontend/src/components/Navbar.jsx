@@ -10,7 +10,13 @@ import {
   LoaderCircle
 } from "lucide-react";
 
-function Navbar({ analysis, loading, error, onMenuClick }) {
+function Navbar({
+  analysis,
+  videoAnalysis,
+  loading,
+  error,
+  onMenuClick
+}) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -18,13 +24,24 @@ function Navbar({ analysis, loading, error, onMenuClick }) {
   const sections = [
     { label: "Dashboard", id: "dashboard" },
     { label: "Image Analysis", id: "image-analysis" },
-    ...(analysis ? [
-      { label: "Fog Analysis", id: "fog-analysis" },
-      { label: "Vehicle Detection", id: "vehicle-detection" },
-      { label: "Lane Detection", id: "lane-detection" },
-      { label: "Distance Estimation", id: "distance-estimation" },
-    ] : []),
     { label: "Analysis History", id: "analysis-history" },
+
+    ...(analysis
+      ? [
+          { label: "Fog Analysis", id: "fog-analysis" },
+          { label: "Vehicle Detection", id: "vehicle-detection" },
+          { label: "Lane Detection", id: "lane-detection" },
+          { label: "Distance Estimation", id: "distance-estimation" },
+        ]
+      : []),
+
+    ...(videoAnalysis
+      ? [
+          { label: "Video Analysis", id: "video-analysis" },
+          { label: "Processed Videos", id: "video-results" },
+          { label: "Frame Analysis", id: "frame-analysis" },
+        ]
+      : []),
   ];
 
   const filteredSections = sections.filter((section) =>
@@ -49,7 +66,7 @@ function Navbar({ analysis, loading, error, onMenuClick }) {
 
   if (loading) {
     notifications.push({
-      message: "Road image analysis is in progress.",
+      message: "Road analysis is currently in progress.",
       type: "loading",
     });
   }
@@ -57,6 +74,13 @@ function Navbar({ analysis, loading, error, onMenuClick }) {
   if (analysis) {
     notifications.push({
       message: "Road image analysis completed successfully.",
+      type: "success",
+    });
+  }
+
+  if (videoAnalysis) {
+    notifications.push({
+      message: "Road video analysis completed successfully.",
       type: "success",
     });
   }
@@ -72,14 +96,13 @@ function Navbar({ analysis, loading, error, onMenuClick }) {
     <header className="navbar">
       <div className="navbar-left">
         <button
-  type="button"
-  className="mobile-menu"
-  aria-label="Open menu"
-  aria-expanded={undefined}
-  onClick={onMenuClick}
->
-  <Menu size={22} />
-</button>
+          type="button"
+          className="mobile-menu"
+          aria-label="Open menu"
+          onClick={onMenuClick}
+        >
+          <Menu size={22} />
+        </button>
 
         <div>
           <h2>Dashboard</h2>
@@ -88,13 +111,14 @@ function Navbar({ analysis, loading, error, onMenuClick }) {
       </div>
 
       <div className="navbar-right">
-
         {/* Search */}
         <div className="navbar-action">
           <button
+            type="button"
             className={`nav-icon ${searchOpen ? "nav-icon-active" : ""}`}
             aria-label="Search"
             title="Search dashboard"
+            aria-expanded={searchOpen}
             onClick={() => {
               setSearchOpen(!searchOpen);
               setNotificationsOpen(false);
@@ -129,6 +153,7 @@ function Navbar({ analysis, loading, error, onMenuClick }) {
                 {filteredSections.length > 0 ? (
                   filteredSections.map((section) => (
                     <button
+                      type="button"
                       key={section.id}
                       onClick={() => handleSearch(section.id)}
                     >
@@ -137,7 +162,9 @@ function Navbar({ analysis, loading, error, onMenuClick }) {
                     </button>
                   ))
                 ) : (
-                  <p className="popup-empty">No matching sections found.</p>
+                  <p className="popup-empty">
+                    No matching sections found.
+                  </p>
                 )}
               </div>
             </div>
@@ -147,9 +174,11 @@ function Navbar({ analysis, loading, error, onMenuClick }) {
         {/* Notifications */}
         <div className="navbar-action">
           <button
+            type="button"
             className={`nav-icon ${notificationsOpen ? "nav-icon-active" : ""}`}
             aria-label="Notifications"
             title="Notifications"
+            aria-expanded={notificationsOpen}
             onClick={() => {
               setNotificationsOpen(!notificationsOpen);
               setSearchOpen(false);
@@ -175,15 +204,24 @@ function Navbar({ analysis, loading, error, onMenuClick }) {
                 notifications.map((notification, index) => (
                   <div className="notification-item" key={index}>
                     {notification.type === "success" && (
-                      <CheckCircle size={18} className="notification-success" />
+                      <CheckCircle
+                        size={18}
+                        className="notification-success"
+                      />
                     )}
 
                     {notification.type === "loading" && (
-                      <LoaderCircle size={18} className="notification-loading" />
+                      <LoaderCircle
+                        size={18}
+                        className="notification-loading"
+                      />
                     )}
 
                     {notification.type === "error" && (
-                      <AlertCircle size={18} className="notification-error" />
+                      <AlertCircle
+                        size={18}
+                        className="notification-error"
+                      />
                     )}
 
                     <p>{notification.message}</p>
@@ -191,15 +229,18 @@ function Navbar({ analysis, loading, error, onMenuClick }) {
                 ))
               ) : (
                 <p className="popup-empty">
-                  No notifications yet. Upload a road image to get started.
+                  No notifications yet. Upload a road image or video to get
+                  started.
                 </p>
               )}
             </div>
           )}
         </div>
 
+        {/* Profile */}
         <div className="profile">
           <div className="profile-avatar">M</div>
+
           <div className="profile-info">
             <strong>MargVision</strong>
             <span>Administrator</span>

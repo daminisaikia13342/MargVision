@@ -4,6 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from uuid import uuid4
 from fastapi.middleware.cors import CORSMiddleware
+from services.video_analysis import analyze_video
 import cv2
 
 from services.fog_analysis import analyze_fog
@@ -11,7 +12,6 @@ from services.vehicle_detection import detect_vehicles
 from services.lane_detection import detect_lanes
 from services.distance_estimation import estimate_vehicle_distances
 from services.haze_removal import dehaze_image
-from services.video_analysis import analyze_video
 
 
 app = FastAPI(
@@ -314,7 +314,7 @@ async def upload_image(file: UploadFile = File(...)):
 # --------------------------------------------------
 
 @app.post("/api/video-upload")
-def upload_video(file: UploadFile = File(...)):
+async def upload_video(file: UploadFile = File(...)):
 
     extension = Path(file.filename or "").suffix.lower()
 
@@ -324,7 +324,7 @@ def upload_video(file: UploadFile = File(...)):
             detail="Only MP4 video files are allowed."
         )
 
-    video_data = file.file.read(MAX_VIDEO_SIZE + 1)
+    video_data = await file.read(MAX_VIDEO_SIZE + 1)
 
     if not video_data:
         raise HTTPException(
@@ -349,14 +349,12 @@ def upload_video(file: UploadFile = File(...)):
     video_path = UPLOAD_DIR / unique_filename
 
     try:
-
         video_path.write_bytes(video_data)
 
-        # Run video analysis
         video_result = analyze_video(
             video_path=video_path,
             output_dir=UPLOAD_DIR,
-            sample_fps=2
+            sample_fps=0.5
         )
 
         return {
@@ -389,13 +387,10 @@ def upload_video(file: UploadFile = File(...)):
         raise
 
     except Exception as error:
-
         raise HTTPException(
             status_code=500,
             detail=f"Video analysis failed: {str(error)}"
         )
 
     finally:
-
-        # Remove original input video after processing
         video_path.unlink(missing_ok=True)

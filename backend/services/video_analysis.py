@@ -3,6 +3,7 @@ import cv2
 import uuid
 import tempfile
 import subprocess
+import shutil
 from pathlib import Path
 
 from services.fog_analysis import analyze_fog
@@ -12,13 +13,36 @@ from services.distance_estimation import estimate_vehicle_distances
 from services.haze_removal import dehaze_image
 
 
-# FFmpeg executable installed on your Windows system
-FFMPEG_PATH = (
-    r"C:\Users\damin\AppData\Local\Microsoft\WinGet\Packages"
-    r"\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe"
-    r"\ffmpeg-9.0.2-essentials_build\bin\ffmpeg.exe"
-)
+def get_ffmpeg_path():
+    # First check whether FFmpeg is available in system PATH
+    ffmpeg = shutil.which("ffmpeg")
 
+    if ffmpeg:
+        return ffmpeg
+
+    # Windows WinGet installation fallback
+    winget_dir = (
+        Path.home()
+        / "AppData"
+        / "Local"
+        / "Microsoft"
+        / "WinGet"
+        / "Packages"
+    )
+
+    matches = list(
+        winget_dir.glob(
+            "Gyan.FFmpeg.Essentials_*/ffmpeg-*/bin/ffmpeg.exe"
+        )
+    )
+
+    if matches:
+        return str(matches[0])
+
+    raise FileNotFoundError(
+        "FFmpeg was not found. Please install FFmpeg "
+        "and make sure it is available in PATH."
+    )
 
 def convert_to_h264(video_path):
     """
@@ -34,7 +58,7 @@ def convert_to_h264(video_path):
     try:
         subprocess.run(
             [
-                FFMPEG_PATH,
+                get_ffmpeg_path(),
                 "-y",
                 "-i", str(video_path),
                 "-an",
