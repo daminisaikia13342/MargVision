@@ -4,6 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from uuid import uuid4
 from fastapi.middleware.cors import CORSMiddleware
+from services.video_analysis import analyze_video
 import cv2
 
 from services.fog_analysis import analyze_fog
@@ -40,6 +41,9 @@ app.mount(
 MAX_FILE_SIZE = 10 * 1024 * 1024
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+MAX_VIDEO_SIZE = 100 * 1024 * 1024
+
+ALLOWED_VIDEO_EXTENSIONS = {".mp4"}
 
 
 @app.get("/")
@@ -284,3 +288,75 @@ async def upload_image(file: UploadFile = File(...)):
             f"/uploads/distance_{unique_filename}"
         )
     }
+# --------------------------------------------------
+# VIDEO UPLOAD AND ANALYSIS
+# --------------------------------------------------
+
+@app.post("/api/video-upload")
+async def upload_video(file: UploadFile = File(...)):
+
+    extension = Path(file.filename or "").suffix.lower()
+
+    if extension not in ALLOWED_VIDEO_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Only MP4 video files are allowed."
+        )
+
+    video_data = await file.read(MAX_VIDEO_SIZE + 1)
+
+    if not video_data:
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded video is empty."
+        )
+
+    if len(video_data) > MAX_VIDEO_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="Video size must not exceed 100 MB."
+        )
+
+    # Validate MP4 container signature
+    if len(video_data) < 12 or video_data[4:8] != b"ftyp":
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded file is not a valid MP4 video."
+        )
+
+    unique_filename = f"input_{uuid4().hex}.mp4"
+    video_path = UPLOAD_DIR / unique_filename
+
+    try:
+        video_path.write_bytes(video_data)
+
+        video_result = analyze_video(
+            video_path=video_path,
+            output_dir=UPLOAD_DIR,
+            sample_fps=0.5
+        )
+
+        return {
+            "project": "MargVision",
+            "message": "Video uploaded and analysed successfully!",
+            "filename": unique_filename,
+            "size_bytes": len(video_data),
+            "status": "success",
+            "video_analysis": video_result,
+            "annotated_video_url": video_result["annotated_video_url"],
+            "dehazed_video_url": video_result["dehazed_video_url"],
+            "processed_frames": video_result["processed_frames"],
+            "frame_results": video_result["frame_results"]
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Video analysis failed: {str(error)}"
+        )
+
+    finally:
+        video_path.unlink(missing_ok=True)
